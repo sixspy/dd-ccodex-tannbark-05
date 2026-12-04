@@ -208,6 +208,39 @@ CREATE TABLE IF NOT EXISTS mutex_locks (
   UNIQUE(kind, ref_id)
 );
 
+CREATE TABLE IF NOT EXISTS mutex_tokens (
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  ref_id INTEGER NOT NULL,
+  holder TEXT NOT NULL,
+  nonce TEXT NOT NULL,
+  acquired_at TEXT NOT NULL,
+  UNIQUE(kind, ref_id)
+);
+
+CREATE TABLE IF NOT EXISTS knife_formal_counts (
+  id INTEGER PRIMARY KEY,
+  batch_id INTEGER NOT NULL REFERENCES tan_batches(id),
+  passes INTEGER NOT NULL,
+  source TEXT NOT NULL DEFAULT '计数器',
+  receipt_id TEXT NOT NULL,
+  token_nonce TEXT NOT NULL,
+  operator TEXT NOT NULL DEFAULT '',
+  counted_at TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS knife_shadow_cards (
+  id INTEGER PRIMARY KEY,
+  batch_id INTEGER NOT NULL REFERENCES tan_batches(id),
+  card_no TEXT NOT NULL,
+  passes INTEGER NOT NULL,
+  link_state TEXT NOT NULL DEFAULT '断讯',
+  operator TEXT NOT NULL DEFAULT '',
+  carded_at TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY,
   actor TEXT NOT NULL,

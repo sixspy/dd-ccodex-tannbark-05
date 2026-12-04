@@ -18,6 +18,8 @@ from backend import (
     gauge_flow,
     hide_flow,
     identity,
+    knife_counter_stub,
+    knife_flow,
     liquor_seal_flow,
     mutex,
     ph_stub,
@@ -129,6 +131,30 @@ class GaugeBody(BaseModel):
     batch_id: int
     sample_no: str
     thick_mm: float
+    note: str = ""
+
+
+class KnifeTokenBody(BaseModel):
+    batch_id: int
+
+
+class KnifeTokenReleaseBody(BaseModel):
+    batch_id: int
+    nonce: str
+
+
+class KnifeFormalBody(BaseModel):
+    batch_id: int
+    passes: int
+    receipt_id: str = ""
+    nonce: str = ""
+    note: str = ""
+
+
+class KnifePaperCardBody(BaseModel):
+    batch_id: int
+    card_no: str
+    passes: int
     note: str = ""
 
 
@@ -401,6 +427,77 @@ def api_gauge_list(authorization: str | None = Header(None), x_token: str | None
     return {"ok": True, "items": gauge_flow.list_sessions(conn(), batch_id)}
 
 
+@app.get("/api/gauge/knife/status")
+def api_knife_status(authorization: str | None = Header(None), x_token: str | None = Header(None), batch_id: int | None = None):
+    _user(authorization, x_token)
+    return knife_flow.knife_status(conn(), batch_id)
+
+
+@app.get("/api/gauge/knife/ledger")
+def api_knife_ledger(authorization: str | None = Header(None), x_token: str | None = Header(None), batch_id: int | None = None):
+    _user(authorization, x_token)
+    return knife_flow.ledger_snapshot(conn(), batch_id)
+
+
+@app.post("/api/gauge/knife/token")
+def api_knife_token(
+    body: KnifeTokenBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _user(authorization, x_token, write=True)
+    data = knife_flow.acquire_write_token(conn(), user, batch_id=body.batch_id)
+    return {"ok": True, **data}
+
+
+@app.post("/api/gauge/knife/token/release")
+def api_knife_token_release(
+    body: KnifeTokenReleaseBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _user(authorization, x_token, write=True)
+    knife_flow.release_write_token(conn(), user, batch_id=body.batch_id, nonce=body.nonce)
+    return {"ok": True}
+
+
+@app.post("/api/gauge/knife/formal")
+def api_knife_formal(
+    body: KnifeFormalBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _user(authorization, x_token, write=True)
+    data = knife_flow.record_formal_count(
+        conn(),
+        user,
+        batch_id=body.batch_id,
+        passes=body.passes,
+        receipt_id=body.receipt_id,
+        nonce=body.nonce,
+        note=body.note,
+    )
+    return {"ok": True, **data}
+
+
+@app.post("/api/gauge/knife/paper-card")
+def api_knife_paper_card(
+    body: KnifePaperCardBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    user = _user(authorization, x_token, write=True)
+    data = knife_flow.record_paper_card(
+        conn(),
+        user,
+        batch_id=body.batch_id,
+        card_no=body.card_no,
+        passes=body.passes,
+        note=body.note,
+    )
+    return {"ok": True, **data}
+
+
 @app.post("/api/gauge/sessions")
 def api_gauge_record(
     body: GaugeBody,
@@ -483,6 +580,12 @@ def api_temp_stub(authorization: str | None = Header(None), x_token: str | None 
     }
 
 
+@app.get("/api/stubs/knife-counter")
+def api_knife_counter_stub(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "meta": knife_counter_stub.meta(), "live": knife_counter_stub.probe()}
+
+
 @app.get("/api/mutex/locks")
 def api_locks(authorization: str | None = Header(None), x_token: str | None = Header(None)):
     _user(authorization, x_token)
@@ -492,7 +595,12 @@ def api_locks(authorization: str | None = Header(None), x_token: str | None = He
 @app.get("/api/handbook")
 def api_handbook(authorization: str | None = Header(None), x_token: str | None = Header(None)):
     _user(authorization, x_token)
-    return {"ok": True, "data": domain_ref.handbook(), "glossary": domain_ref.glossary()[:30]}
+    return {
+        "ok": True,
+        "data": domain_ref.handbook(),
+        "glossary": domain_ref.glossary()[:30],
+        "handover": domain_ref.handover_log(),
+    }
 
 
 @app.get("/")

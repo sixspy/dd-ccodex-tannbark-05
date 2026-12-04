@@ -1,7 +1,7 @@
 const ViewStubs = {
   emits: ["msg"],
   data() {
-    return { ph: null, temp: null, vatCode: "V-东-01" };
+    return { ph: null, temp: null, knife: null, vatCode: "V-东-01" };
   },
   async mounted() {
     await this.reload();
@@ -9,9 +9,14 @@ const ViewStubs = {
   methods: {
     async reload() {
       try {
-        const [p, t] = await Promise.all([BarkApi.stubsPh(), BarkApi.stubsTemp(this.vatCode)]);
+        const [p, t, k] = await Promise.all([
+          BarkApi.stubsPh(),
+          BarkApi.stubsTemp(this.vatCode),
+          BarkApi.stubsKnifeCounter(),
+        ]);
         this.ph = p;
         this.temp = t;
+        this.knife = k;
       } catch (e) {
         this.$emit("msg", e.message);
       }
@@ -19,6 +24,13 @@ const ViewStubs = {
     async probeTemp() {
       try {
         this.temp = await BarkApi.stubsTemp(this.vatCode);
+      } catch (e) {
+        this.$emit("msg", e.message);
+      }
+    },
+    async probeKnife() {
+      try {
+        this.knife = await BarkApi.stubsKnifeCounter();
       } catch (e) {
         this.$emit("msg", e.message);
       }
@@ -39,6 +51,16 @@ const ViewStubs = {
         <button class="btn" @click="probeTemp">试探读取</button>
       </div>
       <p class="msg" v-if="temp && temp.live">{{ temp.live.error }}</p>
+    </div>
+    <div class="panel">
+      <h3>削匀刀次计数器（空桩）</h3>
+      <p v-if="knife">状态：{{ knife.meta.status }} — {{ knife.meta.note }}</p>
+      <p v-if="knife && knife.live">
+        链路：<span class="tag" :class="knife.live.ok ? 'ok' : 'bad'">{{ knife.live.ok ? '接通' : '断讯' }}</span>
+      </p>
+      <button class="btn" @click="probeKnife">联检探测</button>
+      <p class="msg" v-if="knife && knife.live && knife.live.error">{{ knife.live.error }}</p>
+      <p style="font-size:0.82rem;color:#c4a574">tannbark-05：断讯时纸卡只能进影子匣，禁抬正式刀次。</p>
     </div>
   </div>
   `,

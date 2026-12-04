@@ -61,6 +61,17 @@ const BarkApi = (() => {
     batchDetail: (id) => req(`/api/tan/batches/${id}`),
     gaugeList: () => req("/api/gauge/sessions"),
     gaugeRecord: (body) => req("/api/gauge/sessions", { method: "POST", body: JSON.stringify(body) }),
+    knifeStatus: (batchId) =>
+      req("/api/gauge/knife/status" + (batchId ? `?batch_id=${batchId}` : "")),
+    knifeLedger: (batchId) =>
+      req("/api/gauge/knife/ledger" + (batchId ? `?batch_id=${batchId}` : "")),
+    knifeToken: (batchId) =>
+      req("/api/gauge/knife/token", { method: "POST", body: JSON.stringify({ batch_id: batchId }) }),
+    knifeTokenRelease: (batchId, nonce) =>
+      req("/api/gauge/knife/token/release", { method: "POST", body: JSON.stringify({ batch_id: batchId, nonce }) }),
+    knifeFormal: (body) => req("/api/gauge/knife/formal", { method: "POST", body: JSON.stringify(body) }),
+    knifePaperCard: (body) =>
+      req("/api/gauge/knife/paper-card", { method: "POST", body: JSON.stringify(body) }),
     bins: () => req("/api/bins"),
     binAssign: (id, body) =>
       req(`/api/bins/${id}/assign`, { method: "POST", body: JSON.stringify(body) }),
@@ -71,6 +82,7 @@ const BarkApi = (() => {
     stubsPh: () => req("/api/stubs/ph"),
     stubsTemp: (vatCode) =>
       req("/api/stubs/bath-temp" + (vatCode ? `?vat_code=${encodeURIComponent(vatCode)}` : "")),
+    stubsKnifeCounter: () => req("/api/stubs/knife-counter"),
     handbook: () => req("/api/handbook"),
   };
 })();
